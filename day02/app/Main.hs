@@ -37,25 +37,10 @@ part2 input = (r*6) + ((o*6)-1) + ((y*6)-1) + ((b*6)-1) + ((g*6)-1) + ((v*6)-1)
           y = findItem items 'y'
           o = findItem items 'o'
 
-
 findItem :: Map.Map Char Int -> Char -> Int
 findItem items ltr = val
     where val   = case Map.lookup ltr items of Just l  -> l
                                                Nothing -> 0
 
-
-
 groupAndCountMap :: Ord a => Eq a => [a] -> Map.Map a Int
 groupAndCountMap xs = Map.fromListWith (+) (map (\x -> (x, 1)) xs)
-
--- groupAndCountMap' :: Ord a => Eq a => [a] -> [(a, Int)]
--- groupAndCountMap' xs = Map.toList (Map.fromListWith (+) (map (\x -> (x, 1)) xs))
-
-
--- ['r','o','y','g','b','v']
--- (6 * r)
--- + (6 * v) - 1
--- + (6 * b) - 1
--- + (6 * g) - 1
--- + (6 * y) - 1
--- + (6 * o) - 1
