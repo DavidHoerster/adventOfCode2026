@@ -21,4 +21,6 @@ groupAndCountMap :: Ord a => Eq a => [a] -> [(a, Int)]
 groupAndCountMap xs = Map.toList (Map.fromListWith (+) (map (\x -> (x, 1)) xs))
 
 part2 :: [String] -> String
-part2 input = show $ length input
+part2 input = show $ foldl (*) 1 (map (read . fst) sorted)
+    where grouped = groupAndCountMap input
+          sorted = take 3 $ sortBy (\(_,a) (_,b) -> compare a b) grouped
