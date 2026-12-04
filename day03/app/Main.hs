@@ -1,6 +1,6 @@
 module Main (main) where
 
-import Data.List (sortBy, elemIndices)
+import Data.List (elemIndices)
 
 main :: IO ()
 main = do
@@ -15,14 +15,14 @@ part1 input = investigate input 0
 
 investigate :: [String] -> Int -> Int
 investigate [] t = t
-investigate (r:[]) t = t
+investigate (_:[]) t = t
 investigate (r:rs) t = investigate rs $ t + tot
     where idx = elemIndices '#' r
           pairs = [(i,j) | i <- idx, j <- drop 1 idx, i /= j && i < j ]
           tot = getTwoCorners (r:rs) pairs 0
 
 getTwoCorners :: [String] -> [(Int,Int)] -> Int -> Int
-getTwoCorners grid [] t = t
+getTwoCorners _ [] t = t
 -- getTwoCorners grid (_:[]) t = t
 getTwoCorners grid (i:rest) t = getTwoCorners grid rest newT
     where p = fst i
@@ -39,8 +39,10 @@ findSquare grid c1 c2 sideLen
           newRow = grid !! sideLen
 
 
-part2 :: [String] -> [Point]
-part2 input = parse input
+part2 :: [String] -> Int
+part2 input = length squares `div` 4
+    where pts = parse input
+          squares = [ () | p1 <- pts, p2 <- pts, p1 /= p2, isSquareSide pts p1 p2]
 
 type Point = (Int, Int)
 
@@ -50,5 +52,18 @@ parse input =
            , (c, ch)   <- zip [0..] line
            , ch == '#' ]
 
-getTreesList :: [String] -> Int -> [Point] -> [Point]
-getTreesList [] _ r = r
+getVector :: Point -> Point -> Point
+getVector (x1, y1) (x2, y2) = (x2 - x1, y2 - y1)
+
+getTurnedVector :: Point -> Point
+getTurnedVector (dx, dy) = (-dy, dx)
+
+addPoints :: Point -> Point -> Point
+addPoints (x1, y1) (x2, y2) = (x1 + x2, y1 + y2)
+
+isSquareSide :: [Point] -> Point -> Point -> Bool
+isSquareSide pts p1 p2 = (p3 `elem` pts) && (p4 `elem` pts)
+    where step = getVector p1 p2
+          turned = getTurnedVector step
+          p3 = addPoints p1 turned
+          p4 = addPoints p2 turned
