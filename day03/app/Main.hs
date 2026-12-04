@@ -39,5 +39,16 @@ findSquare grid c1 c2 sideLen
           newRow = grid !! sideLen
 
 
-part2 :: [String] -> Int
-part2 input = 1
+part2 :: [String] -> [Point]
+part2 input = parse input
+
+type Point = (Int, Int)
+
+parse :: [String] -> [Point]
+parse input =
+  [ (r, c) | (r, line) <- zip [0..] input
+           , (c, ch)   <- zip [0..] line
+           , ch == '#' ]
+
+getTreesList :: [String] -> Int -> [Point] -> [Point]
+getTreesList [] _ r = r
