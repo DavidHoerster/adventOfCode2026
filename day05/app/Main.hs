@@ -4,6 +4,13 @@ import Numeric (showOct)
 import Data.List (nub)
 import qualified Data.Set as Set
 
+data Button = Append Int
+              | Mul Int
+              | Div Int
+              | Replace Char Char
+              | Oct
+              | Bksp
+
 main :: IO ()
 main = do
     contents <- readFile "./app/input.txt"
@@ -17,12 +24,12 @@ part1 input = sum result
     where combos = createCombos input
           result = runPrograms combos []
 
-runPrograms :: [[String]] -> [Int] -> [Int]
+runPrograms :: [[Button]] -> [Int] -> [Int]
 runPrograms [] t =  t
 runPrograms [[]] t =  t
 runPrograms (x:xs) t = runPrograms xs $ nub ((runProgram x 0) : t)
 
-runProgram :: [String] -> Int -> Int
+runProgram :: [Button] -> Int -> Int
 runProgram [] t = t
 runProgram btns display = foldl (flip press') display btns
 
@@ -56,36 +63,44 @@ part2 input = sum result
           part1Seen = runPrograms combos []
           result    = explore (theButtons input) (Set.fromList part1Seen) part1Seen
 
-explore :: [String] -> Set.Set Int -> [Int] -> Set.Set Int
+explore :: [Button] -> Set.Set Int -> [Int] -> Set.Set Int
 explore btns seen [] = seen
 explore btns seen frontier = explore btns seen' new
     where results = [ press btn display | btn <- btns, display <- frontier ]
           seen' = Set.union seen $ Set.fromList [ x | Just x <- results ]
           new = [ x | Just x <- results, Set.notMember x seen ]
 
-press :: String -> Int -> Maybe Int
+press :: Button -> Int -> Maybe Int
 press btn display = case pval of
     p | pval > 9999 -> Nothing
       | otherwise -> Just pval
     where pval = press' btn display
 
-press' :: String -> Int -> Int
-press' c d
-    | c == "bksp" = backsp d
-    | c == "oct"  = toOct d
-    | c !! 0 == '*' = multNum d (read [(c !! 1)] :: Int)
-    | c !! 0 == '/' = divNum d (read [(c !! 1)] :: Int)
-    | length c == 1 = addNum d (read c :: Int)
-    | otherwise = replaceNum d c
+press' :: Button -> Int -> Int
+press' btn display = case btn of
+    Bksp -> backsp display
+    Oct -> toOct display
+    Mul n -> multNum display n
+    Div n -> divNum display n
+    Replace f l -> replaceNum display [f, '-', '>', l]
+    Append n -> addNum display n
 
 
-theButtons :: [String] -> [String]
-theButtons input = words $ filter (\x -> x /= '[' && x /= ']') (input !! 0)
+theButtons :: [String] -> [Button]
+theButtons input = map parseButton $ words $ filter (\x -> x /= '[' && x /= ']') (input !! 0)
 
-createCombos :: [String] -> [[String]]
+createCombos :: [String] -> [[Button]]
 createCombos input = allCombos
     where vals = theButtons input
           ones = [ [x] | x <- vals ]
           twos = [ [x,y] | x <- vals, y <- vals ]
           threes = [ [x,y,z] | x <- vals, y <- vals, z <- vals ]
           allCombos = ones ++ twos ++ threes
+
+parseButton :: String -> Button
+parseButton "bksp"            = Bksp
+parseButton "oct"             = Oct
+parseButton ('*' : n)         = Mul (read n)
+parseButton ('/' : n)         = Div (read n)
+parseButton [ a, '-', '>', b] = Replace a b
+parseButton n                 = Append (read n)
