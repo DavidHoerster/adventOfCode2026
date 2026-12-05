@@ -1,7 +1,8 @@
 module Main (main) where
 
 import Numeric (showOct)
-import Control.Monad (replicateM)
+import Data.List (nub)
+import qualified Data.Set as Set
 
 main :: IO ()
 main = do
@@ -19,21 +20,11 @@ part1 input = sum result
 runPrograms :: [[String]] -> [Int] -> [Int]
 runPrograms [] t =  t
 runPrograms [[]] t =  t
-runPrograms (x:xs) t = runPrograms xs newT
-    where result = runProgram x 0
-          newT = if (result `elem` t) then t else result : t
-
+runPrograms (x:xs) t = runPrograms xs $ nub ((runProgram x 0) : t)
 
 runProgram :: [String] -> Int -> Int
 runProgram [] t = t
-runProgram (x:xs) display = runProgram xs $ go x display
-    where go c d
-            | c == "bksp" = backsp d
-            | c == "oct"  = toOct d
-            | c !! 0 == '*' = multNum d (read [(c !! 1)] :: Int)
-            | c !! 0 == '/' = divNum d (read [(c !! 1)] :: Int)
-            | length c == 1 = addNum d (read c :: Int)
-            | otherwise = replaceNum d c
+runProgram btns display = foldl (flip press') display btns
 
 addNum :: Int -> Int -> Int
 addNum curr v = (curr * 10) + v
@@ -60,12 +51,40 @@ backsp curr = curr `div` 10
 
 
 part2 :: [String] -> Int
-part2 input = 1
+part2 input = sum result
+    where combos    = createCombos input
+          part1Seen = runPrograms combos []
+          result    = explore (theButtons input) (Set.fromList part1Seen) part1Seen
+
+explore :: [String] -> Set.Set Int -> [Int] -> Set.Set Int
+explore btns seen [] = seen
+explore btns seen frontier = explore btns seen' new
+    where results = [ press btn display | btn <- btns, display <- frontier ]
+          seen' = Set.union seen $ Set.fromList [ x | Just x <- results ]
+          new = [ x | Just x <- results, Set.notMember x seen ]
+
+press :: String -> Int -> Maybe Int
+press btn display = case pval of
+    p | pval > 9999 -> Nothing
+      | otherwise -> Just pval
+    where pval = press' btn display
+
+press' :: String -> Int -> Int
+press' c d
+    | c == "bksp" = backsp d
+    | c == "oct"  = toOct d
+    | c !! 0 == '*' = multNum d (read [(c !! 1)] :: Int)
+    | c !! 0 == '/' = divNum d (read [(c !! 1)] :: Int)
+    | length c == 1 = addNum d (read c :: Int)
+    | otherwise = replaceNum d c
+
+
+theButtons :: [String] -> [String]
+theButtons input = words $ filter (\x -> x /= '[' && x /= ']') (input !! 0)
 
 createCombos :: [String] -> [[String]]
 createCombos input = allCombos
-    where vals = words $ filter (\x -> x /= '[' && x /= ']') prog
-          prog = input !! 0
+    where vals = theButtons input
           ones = [ [x] | x <- vals ]
           twos = [ [x,y] | x <- vals, y <- vals ]
           threes = [ [x,y,z] | x <- vals, y <- vals, z <- vals ]
