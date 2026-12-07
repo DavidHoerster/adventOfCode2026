@@ -15,29 +15,33 @@ main = do
     print resultB
 
 part1 :: [String] -> Int
-part1 input = length $ nodify input
-    where g = buildGraph $ nodify input
+part1 input = peel $ buildGraph $ map parseLine input
 
+peel :: Graph -> Node
+peel g
+    | Map.size g == 1 = Map.keys g !! 0
+    | otherwise       = peel (removeNodes (outerRing g) g)
 
 outerRing :: Graph -> Set.Set Node
 outerRing g = Map.keysSet $ Map.filter (\ns -> Set.size ns < 4) g
 
 removeNodes :: Set.Set Node -> Graph -> Graph
-removeNodes ring g = undefined
+removeNodes ring g = clean
+    where inner = Map.withoutKeys g ring
+          clean = Map.map (\ns -> Set.difference ns ring) inner
 
-
-degreeCounts :: Graph -> (Int, Int, Int)
-degreeCounts g = (n2, n3, n4)
-    where n2 = Map.size $ Map.filter (\ns -> Set.size ns == 2) g
-          n3 = Map.size $ Map.filter (\ns -> Set.size ns == 3) g
-          n4 = Map.size $ Map.filter (\ns -> Set.size ns == 4) g
+-- degreeCounts :: Graph -> (Int, Int, Int)
+-- degreeCounts g = (n2, n3, n4)
+--     where n2 = Map.size $ Map.filter (\ns -> Set.size ns == 2) g
+--           n3 = Map.size $ Map.filter (\ns -> Set.size ns == 3) g
+--           n4 = Map.size $ Map.filter (\ns -> Set.size ns == 4) g
 
 buildGraph :: [(Node, [Node])] -> Graph
 buildGraph entries = Map.fromListWith Set.union pairs
     where pairs = [ (a, Set.singleton b) | (a, ns) <- entries, b <- ns ] ++ [ (b, Set.singleton a) | (a, ns) <- entries, b <- ns ]
 
-nodify :: [String] -> [(Node, [Node])]
-nodify s = map parseLine s
+-- nodify :: [String] -> [(Node, [Node])]
+-- nodify s = map parseLine s
 
 parseLine :: String -> (Node, [Node])
 parseLine s = (n1, n2)
