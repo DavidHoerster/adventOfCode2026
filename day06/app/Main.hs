@@ -1,6 +1,10 @@
 module Main (main) where
 
-import Data.List (sortBy)
+import qualified Data.Map as Map
+import qualified Data.Set as Set
+
+type Node  = Int
+type Graph = Map.Map Node (Set.Set Node)
 
 main :: IO ()
 main = do
@@ -11,7 +15,37 @@ main = do
     print resultB
 
 part1 :: [String] -> Int
-part1 input = 0
+part1 input = length $ nodify input
+    where g = buildGraph $ nodify input
+
+
+outerRing :: Graph -> Set.Set Node
+outerRing g = Map.keysSet $ Map.filter (\ns -> Set.size ns < 4) g
+
+removeNodes :: Set.Set Node -> Graph -> Graph
+removeNodes ring g = undefined
+
+
+degreeCounts :: Graph -> (Int, Int, Int)
+degreeCounts g = (n2, n3, n4)
+    where n2 = Map.size $ Map.filter (\ns -> Set.size ns == 2) g
+          n3 = Map.size $ Map.filter (\ns -> Set.size ns == 3) g
+          n4 = Map.size $ Map.filter (\ns -> Set.size ns == 4) g
+
+buildGraph :: [(Node, [Node])] -> Graph
+buildGraph entries = Map.fromListWith Set.union pairs
+    where pairs = [ (a, Set.singleton b) | (a, ns) <- entries, b <- ns ] ++ [ (b, Set.singleton a) | (a, ns) <- entries, b <- ns ]
+
+nodify :: [String] -> [(Node, [Node])]
+nodify s = map parseLine s
+
+parseLine :: String -> (Node, [Node])
+parseLine s = (n1, n2)
+    where raw = break ( == '-' ) s
+          n1 = read (fst raw) :: Node
+          n2tmp = go $ snd raw
+          n2 = map read n2tmp :: [Node]
+          go ('-':rest) = words (map (\c -> if c == ',' then ' ' else c) rest)
 
 part2 :: [String] -> Int
 part2 input = 1
