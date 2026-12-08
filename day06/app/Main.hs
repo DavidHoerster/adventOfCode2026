@@ -6,6 +6,8 @@ import qualified Data.Set as Set
 type Node  = Int
 type Graph = Map.Map Node (Set.Set Node)
 
+type Point = (Int, Int)
+
 main :: IO ()
 main = do
     contents <- readFile "./app/input.txt"
@@ -51,5 +53,29 @@ parseLine s = (n1, n2)
           n2 = map read n2tmp :: [Node]
           go ('-':rest) = words (map (\c -> if c == ',' then ' ' else c) rest)
 
-part2 :: [String] -> Int
-part2 input = 1
+part2 :: [String] -> Graph
+part2 input = getCorners input
+
+getCorners :: [String] -> Graph
+getCorners input = corners
+    where g = buildGraph $ map parseLine input
+          corners = Map.filter (\ns -> Set.size ns == 2) g
+
+bfsFrom :: Graph -> Node -> Map.Map Node Int
+bfsFrom g n = undefined
+
+transforms :: [Point -> Point]
+transforms = [ \(a,b) -> (-b,a), 
+               \(a,b) -> (a,b), 
+               \(a,b) -> (-a,-b), 
+               \(a,b) -> (b,-a), 
+               \(a,b) -> (b,a), 
+               \(a,b) -> (-a,b), 
+               \(a,b) -> (a,-b), 
+               \(a,b) -> (-b, -a) ]
+
+add :: Point -> Point -> Point
+add (x1, y1) (x2, y2) = (x1 + x2, y1 + y2)
+
+sub :: Point -> Point -> Point
+sub (x1, y1) (x2, y2) = (x1 - x2, y1 - y2)
