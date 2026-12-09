@@ -43,18 +43,18 @@ parse s = getLocation $ words s                   -- ["Z", "is", "between" , "A"
 
 
 getLocation :: [String] -> (LocName, Location)
-getLocation s
-    | len == 6  = ((s !! 0), Between (s !! 3) (s !! 5))
-    | len == 5  = ((s !! 0), From (diff (s !! 2)) (s !! 4))
-    | otherwise = ((s !! 0), Exact (diff (s !! 3))) 
-    where len = length s
-          diff s' = (spartx, sparty)
-            where sparts = splitOn "," $ filter (\c -> c /= '+') s'
-                  spartx = case (readMaybe (sparts !! 0) :: Maybe Int) of Just x  -> x
-                                                                          Nothing -> 0
-                  sparty = case (readMaybe (sparts !! 1) :: Maybe Int) of Just y  -> y
-                                                                          Nothing -> 0
+getLocation [n, "is", "at", p] = (n, Exact $ diff p)
+getLocation [n, "is", d, "from", m] = (n, From (diff d) m)
+getLocation [n, "is", "between", a, "and", b] = (n, Between a b)
+getLocation other = error ("Can't parse: " ++ unwords other)
 
+diff :: String -> Point
+diff s = (partx,party)
+    where sparts = splitOn "," $ filter (\c -> c /= '+') s
+          partx = case (readMaybe (sparts !! 0) :: Maybe Int) of Just x  -> x
+                                                                 Nothing -> 0
+          party = case (readMaybe (sparts !! 1) :: Maybe Int) of Just y  -> y
+                                                                 Nothing -> 0
 
 part2 :: [String] -> Point
 part2 input = shovelPoint
