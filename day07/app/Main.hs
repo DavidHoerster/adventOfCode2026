@@ -3,7 +3,6 @@ module Main (main) where
 import qualified Data.Map as Map
 import Data.List.Split
 import Text.Read
-import Data.Maybe
 
 type Point = (Int, Int)
 type PointDiff = (Int, Int)
@@ -57,39 +56,76 @@ diff s = (partx,party)
           party = case (readMaybe (sparts !! 1) :: Maybe Int) of Just y  -> y
                                                                  Nothing -> 0
 
-part2 :: [String] -> String
-part2 input = show allPts
-    where steps = Map.fromList $ map parse input --[ parse x | x <- input ]
-          lenSteps = Map.size steps
-          allPts   = allPoints steps
-          realPtLn = length allPts
-          --shovelPoint = resolveMaybe steps "SHOVEL"
+part2 :: [String] -> Int
+part2 input = Map.size steps
+    where steps = Map.fromList $ map parse input
+
+-- ATTEMPT 3
+
+-- tryResolve :: Map.Map LocName Point -> Location -> Maybe Point
+-- tryResolve known loc = case loc of 
+--     Exact p       -> Just p
+--     From d n      -> add d <$> Map.lookup n known
+--     Between n1 n2 -> do p1 <- Map.lookup n1 known
+--                         p2 <- Map.lookup n2 known
+--                         Just (mid p1 p2)
+
+-- resolveRounds :: Instructions -> Map.Map LocName Point -> Map.Map LocName Point
+-- resolveRounds instr known
+--     | Map.null new = known
+--     | otherwise    = resolveRounds instr (Map.union known new)
+--   where
+--     pending = Map.difference instr known
+--     new     = Map.mapMaybe (tryResolve known) pending
+
+-- allPoints :: Instructions -> [Point]
+-- allPoints instr = Map.elems $ resolveRounds instr Map.empty
 
 
-resolveMaybe :: Instructions -> LocName -> Maybe Point
-resolveMaybe instr name = do
-    loc <- Map.lookup name instr
-    case loc of Exact p       -> Just p
-                From d n      -> add d <$> resolveMaybe instr n
-                Between n1 n2 -> do p1 <- resolveMaybe instr n1
-                                    p2 <- resolveMaybe instr n2
-                                    Just (mid p1 p2)
+-- boundingBox :: [Point] -> (Int, Int, Int, Int)
+-- boundingBox pts = (minimum xs, maximum xs, minimum ys, maximum ys)
+--   where xs = map fst pts
+--         ys = map snd pts
 
-allPoints :: Instructions -> [Point]
-allPoints instr = catMaybes $ Map.elems $ resolveAll instr --mapMaybe (resolveMaybe instr) $ Map.keys instr
+-- scalePoint :: Int -> Int -> (Int, Int, Int, Int) -> Point -> (Int, Int)
+-- scalePoint w h (minX, maxX, minY, maxY) (x, y) = (col, row)
+--   where col = (x - minX) * (w - 1) `div` (maxX - minX)
+--         row = (y - minY) * (h - 1) `div` (maxY - minY)
 
-resolveAll :: Instructions -> Map.Map LocName (Maybe Point)
-resolveAll instr = resolved
-    where resolved = Map.map toPoint instr
-          get n = do
-            r <- Map.lookup n resolved
-            r
-          toPoint loc = do
-            case loc of Exact p       -> Just p
-                        From d n      -> add d <$> get n
-                        Between n1 n2 -> do p1 <- get n1
-                                            p2 <- get n2
-                                            Just (mid p1 p2)
+-- draw :: Int -> Int -> Set.Set (Int, Int) -> [String]
+-- draw w h cells = [ [ cellChar c r | c <- [0 .. w - 1] ] | r <- [0 .. h - 1] ]
+--   where cellChar c r = if Set.member (c, r) cells then '#' else '.'
+
+-- render :: Int -> Int -> [Point] -> [String]
+-- render w h pts = draw w h cells
+--   where box   = boundingBox pts
+--         cells = Set.fromList (map (scalePoint w h box) pts)
+
+-- ATTEMPT 2
+-- resolveMaybe :: Instructions -> LocName -> Maybe Point
+-- resolveMaybe instr name = do
+--     loc <- Map.lookup name instr
+--     case loc of Exact p       -> Just p
+--                 From d n      -> add d <$> resolveMaybe instr n
+--                 Between n1 n2 -> do p1 <- resolveMaybe instr n1
+--                                     p2 <- resolveMaybe instr n2
+--                                     Just (mid p1 p2)
+
+-- allPoints :: Instructions -> [Point]
+-- allPoints instr = catMaybes $ Map.elems $ resolveAll instr --mapMaybe (resolveMaybe instr) $ Map.keys instr
+
+-- resolveAll :: Instructions -> Map.Map LocName (Maybe Point)
+-- resolveAll instr = resolved
+--     where resolved = Map.map toPoint instr
+--           get n = do
+--             r <- Map.lookup n resolved
+--             r
+--           toPoint loc = do
+--             case loc of Exact p       -> Just p
+--                         From d n      -> add d <$> get n
+--                         Between n1 n2 -> do p1 <- get n1
+--                                             p2 <- get n2
+--                                             Just (mid p1 p2)
 
 
 -- ONLY NEEDED for debugging!
