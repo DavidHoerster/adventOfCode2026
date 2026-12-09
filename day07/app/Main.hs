@@ -3,6 +3,7 @@ module Main (main) where
 import qualified Data.Map as Map
 import Data.List.Split
 import Text.Read
+import Data.Maybe
 
 type Point = (Int, Int)
 type PointDiff = (Int, Int)
@@ -56,11 +57,39 @@ diff s = (partx,party)
           party = case (readMaybe (sparts !! 1) :: Maybe Int) of Just y  -> y
                                                                  Nothing -> 0
 
-part2 :: [String] -> Point
-part2 input = shovelPoint
+part2 :: [String] -> String
+part2 input = show allPts
     where steps = Map.fromList $ map parse input --[ parse x | x <- input ]
-          shovelPoint = resolve steps "SHOVEL"
+          lenSteps = Map.size steps
+          allPts   = allPoints steps
+          realPtLn = length allPts
+          --shovelPoint = resolveMaybe steps "SHOVEL"
 
+
+resolveMaybe :: Instructions -> LocName -> Maybe Point
+resolveMaybe instr name = do
+    loc <- Map.lookup name instr
+    case loc of Exact p       -> Just p
+                From d n      -> add d <$> resolveMaybe instr n
+                Between n1 n2 -> do p1 <- resolveMaybe instr n1
+                                    p2 <- resolveMaybe instr n2
+                                    Just (mid p1 p2)
+
+allPoints :: Instructions -> [Point]
+allPoints instr = catMaybes $ Map.elems $ resolveAll instr --mapMaybe (resolveMaybe instr) $ Map.keys instr
+
+resolveAll :: Instructions -> Map.Map LocName (Maybe Point)
+resolveAll instr = resolved
+    where resolved = Map.map toPoint instr
+          get n = do
+            r <- Map.lookup n resolved
+            r
+          toPoint loc = do
+            case loc of Exact p       -> Just p
+                        From d n      -> add d <$> get n
+                        Between n1 n2 -> do p1 <- get n1
+                                            p2 <- get n2
+                                            Just (mid p1 p2)
 
 
 -- ONLY NEEDED for debugging!
